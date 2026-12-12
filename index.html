@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Package Location Check-In</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 20px; text-align: center; }
+    button { padding: 14px 24px; font-size: 16px; background: #0066cc; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    #status { margin-top: 16px; line-height: 1.5; }
+    #fallbackBox { display: none; margin-top: 20px; padding: 15px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-align: left; }
+    input[type="text"] { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <h2>Package Location Check-In</h2>
+  <p id="userDisplay"></p>
+  <button type="button" id="locateBtn">Share & Save Location</button>
+  <div id="status"></div>
+
+  <!-- Hidden form submits coordinates to your InfinityFree PHP script -->
+  <form id="gpsForm" method="POST" action="http://great-site.net">
+    <input type="hidden" name="user_id" id="userInput" />
+    <input type="hidden" name="lat" id="latInput" />
+    <input type="hidden" name="lon" id="lonInput" />
+    <input type="hidden" name="accuracy" id="accInput" />
+    <input type="hidden" name="note" id="noteInput" value="GPS" />
+  </form>
+
+  <!-- Fallback if the user denies GPS permission -->
+  <div id="fallbackBox">
+    <strong>Location Access Blocked</strong>
+    <p style="font-size: 14px;">Please allow location access in your browser settings and reload, or enter your location manually below:</p>
+    <input type="text" id="manualText" placeholder="Enter city, building, or landmark" />
+    <button type="button" id="manualBtn" style="width:100%; background:#28a745;">Submit Manual Location</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get("user_id") || "unknown_user";
+    document.getElementById("userDisplay").textContent = `Tracking / User ID: ${userId}`;
+    document.getElementById("userInput").value = userId;
+
+    const statusDiv = document.getElementById("status");
+    const fallbackBox = document.getElementById("fallbackBox");
+    const gpsForm = document.getElementById("gpsForm");
+
+    document.getElementById("locateBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        statusDiv.textContent = "GPS is not supported by this browser.";
+        fallbackBox.style.display = "block";
+        return;
+      }
+
+      statusDiv.textContent = "Requesting GPS permission...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          statusDiv.textContent = "Coordinates captured! Saving...";
+          document.getElementById("latInput").value = pos.coords.latitude;
+          document.getElementById("lonInput").value = pos.coords.longitude;
+          document.getElementById("accInput").value = Math.round(pos.coords.accuracy);
+          document.getElementById("noteInput").value = "GPS";
+          gpsForm.submit();
+        },
+        (err) => {
+          statusDiv.innerHTML = `<span style="color:#d9534f;">Location error: ${err.message}</span>`;
+          fallbackBox.style.display = "block";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    document.getElementById("manualBtn").addEventListener("click", () => {
+      const val = document.getElementById("manualText").value.trim();
+      if (!val) return alert("Please enter a location.");
+      document.getElementById("noteInput").value = "Manual: " + val;
+      gpsForm.submit();
+    });
+  </script>
+</body>
+</html>
